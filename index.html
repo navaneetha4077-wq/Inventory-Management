@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supermarket Inventory Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>🛒 Supermarket Inventory</h1>
+    <p class="subtitle">Manage products, track sales, monitor revenue</p>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-wrap">
+        {% for category, msg in messages %}
+          <div class="flash flash-{{ category }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <section class="stats">
+    <div class="stat-card stat-blue">
+      <div class="stat-label">Total Products</div>
+      <div class="stat-value">{{ products|length }}</div>
+    </div>
+    <div class="stat-card stat-green">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value">${{ "%.2f"|format(total_revenue) }}</div>
+    </div>
+    <div class="stat-card stat-orange">
+      <div class="stat-label">Sales Transactions</div>
+      <div class="stat-value">{{ sales|length }}</div>
+    </div>
+    <div class="stat-card stat-red">
+      <div class="stat-label">Low Stock Items</div>
+      <div class="stat-value">{{ low_stock_count }}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>➕ Add New Product</h2>
+    <form action="{{ url_for('add_product') }}" method="POST" enctype="multipart/form-data" class="add-form">
+      <input type="text" name="name" placeholder="Product name" required />
+      <input type="text" name="category" placeholder="Category" required />
+      <input type="number" name="price" step="0.01" min="0" placeholder="Price" required />
+      <input type="number" name="quantity" min="0" placeholder="Quantity" required />
+      <input type="file" name="image" id="imageInput" accept="image/*" />
+      <img id="imagePreview" alt="" />
+      <button type="submit" class="btn btn-primary">Add Product</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>📦 Inventory</h2>
+      <input type="text" id="searchInput" placeholder="🔍 Search by name or category..." />
+    </div>
+    <div class="table-wrap">
+      <table id="productsTable">
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Update</th>
+            <th>Sell</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+          <tr class="{% if p['quantity'] < 5 %}low-stock{% endif %}">
+            <td>
+              {% if p['image'] %}
+                <img class="thumb" src="{{ url_for('static', filename='uploads/' + p['image']) }}" alt="{{ p['name'] }}" />
+              {% else %}
+                <div class="thumb thumb-placeholder">N/A</div>
+              {% endif %}
+            </td>
+            <td>{{ p['name'] }}{% if p['quantity'] < 5 %} <span class="badge badge-red">LOW</span>{% endif %}</td>
+            <td>{{ p['category'] }}</td>
+            <td>${{ "%.2f"|format(p['price']) }}</td>
+            <td>{{ p['quantity'] }}</td>
+            <td>
+              <form action="{{ url_for('update_quantity', product_id=p['id']) }}" method="POST" class="inline-form">
+                <input type="number" name="quantity" min="0" value="{{ p['quantity'] }}" />
+                <button class="btn btn-blue" type="submit">Update</button>
+              </form>
+            </td>
+            <td>
+              <form action="{{ url_for('sell_product', product_id=p['id']) }}" method="POST" class="inline-form">
+                <input type="number" name="quantity_sold" min="1" value="1" />
+                <button class="btn btn-green" type="submit">Sell</button>
+              </form>
+            </td>
+            <td>
+              <form action="{{ url_for('delete_product', product_id=p['id']) }}" method="POST" onsubmit="return confirm('Delete this product?');">
+                <button class="btn btn-red" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="empty">No products yet. Add one above.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📊 Sales History & Analytics</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Quantity Sold</th>
+            <th>Total Price</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sales %}
+          <tr>
+            <td>{{ s['id'] }}</td>
+            <td>{{ s['product_name'] }}</td>
+            <td>{{ s['quantity_sold'] }}</td>
+            <td class="text-green">${{ "%.2f"|format(s['total_price']) }}</td>
+            <td>{{ s['sold_at'] }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty">No sales recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>© Supermarket Inventory Management System</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
